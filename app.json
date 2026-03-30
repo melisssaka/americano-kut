@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "americano-kut",
-    "slug": "americano-kut",
+    "name": "americano",
+    "slug": "americano",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -13,7 +13,8 @@
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.anonymous.americano"
     },
     "android": {
       "adaptiveIcon": {
@@ -24,7 +25,13 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/icon.png",
+      "display": "standalone"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "4bf5339a-e165-4b0d-808a-0663863a372f"
+      }
     }
   }
 }
