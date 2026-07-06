@@ -11,7 +11,7 @@ import {
   inferMeldType, canAddToMeld, canReplaceJoker,
   satisfiesRoundRequirement, getRequirementForRound,
   isPlayableDiscard, calculateHandPenalty,
-  ROUND_WIN_BONUS, PLAYABLE_DISCARD_PENALTY,
+  PLAYABLE_DISCARD_PENALTY,
 } from './rules';
 
 import { createShuffledDeal } from './deck';
@@ -393,7 +393,9 @@ export function discardCard(state: GameState, card: Card): EngineResult {
   let penaltyTriggered = false;
   let roundPenalty = player.roundPenalty ?? 0;
 
-  if (player.hasOpened && isPlayableDiscard(card, state.tableMelds)) {
+  // Penalty fires whenever the discarded card could be added to ANY meld
+  // already on the table — regardless of whether this player has opened.
+  if (isPlayableDiscard(card, state.tableMelds)) {
     penaltyTriggered = true;
     roundPenalty += PLAYABLE_DISCARD_PENALTY;
   }
@@ -412,6 +414,7 @@ export function discardCard(state: GameState, card: Card): EngineResult {
       },
       state.currentTurn,
       `${player.name} discarded their last card and wins the round!`,
+      { lastDiscardWasJoker: card.isJoker },
     );
     return ok(winState);
   }
@@ -437,15 +440,24 @@ function _resolveRoundEnd(
   state: GameState,
   winnerId: PlayerID,
   lastAction: string,
+  opts: { lastDiscardWasJoker?: boolean } = {},
 ): GameState {
   const loserId: PlayerID = winnerId === 'human' ? 'cpu' : 'human';
   const winner = state.players[winnerId];
   const loser  = state.players[loserId];
 
-  // Winner gets -25 bonus (already has 0 cards if normal win)
-  const winnerRoundScore = ROUND_WIN_BONUS + (winner.roundPenalty ?? 0);
-  // Loser pays for cards left in hand + any discard penalties accumulated
-  const loserRoundScore  = calculateHandPenalty(loser.hand) + (loser.roundPenalty ?? 0);
+  // Rule: the round winner always scores 0 for the round.
+  const winnerRoundScore = 0;
+
+  // Loser pays for the cards left in hand + any penalties accumulated.
+  // The hand value is DOUBLED when either:
+  //   - this is the pairs round (Round 11), or
+  //   - the winner went out by discarding a Joker as their last card.
+  // (If both apply we still double once, not quadruple.)
+  const isPairsRound = state.currentRound === 11;
+  const doubleLoserHand = isPairsRound || !!opts.lastDiscardWasJoker;
+  const loserHandValue = calculateHandPenalty(loser.hand) * (doubleLoserHand ? 2 : 1);
+  const loserRoundScore = loserHandValue + (loser.roundPenalty ?? 0);
 
   const updatedPlayers: Record<PlayerID, Player> = {
     [winnerId]: {

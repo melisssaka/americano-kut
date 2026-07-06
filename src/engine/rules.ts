@@ -221,13 +221,17 @@ export const findMeldInHand = (
   }
 
   if (type === 'Pair') {
+    // A pair must be two IDENTICAL cards — same rank AND same suit — which is
+    // possible because the game is played with two decks. Group by rank+suit,
+    // never by rank alone (9♠ + 9♣ is NOT a valid pair).
     const grouped: Record<string, Card[]> = {};
     for (const c of sorted.filter(c => !c.isJoker)) {
-      if (!grouped[c.rank]) grouped[c.rank] = [];
-      grouped[c.rank].push(c);
+      const key = `${c.rank}-${c.suit}`;
+      if (!grouped[key]) grouped[key] = [];
+      grouped[key].push(c);
     }
-    for (const rank in grouped) {
-      if (grouped[rank].length >= 2) return grouped[rank].slice(0, 2);
+    for (const key in grouped) {
+      if (grouped[key].length >= 2) return grouped[key].slice(0, 2);
     }
   }
 
